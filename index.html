@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA GM 遊戲</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f0f0f0; margin:0; padding:0;}
+  header { background:#1e1e2f; color:white; padding:1em; text-align:center; }
+  main { display:flex; gap:1em; padding:1em; }
+  section { background:white; padding:1em; border-radius:8px; flex:1; max-height:80vh; overflow:auto;}
+  h2 { margin-top:0; }
+  button { margin:0.2em; padding:0.5em 1em; cursor:pointer; }
+  table { width:100%; border-collapse: collapse; }
+  th, td { border:1px solid #ccc; padding:0.5em; text-align:center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NBA GM 遊戲</h1>
+</header>
+
+<main>
+  <!-- 球隊與陣容 -->
+  <section id="teamSection">
+    <h2>我的球隊</h2>
+    <div id="teamInfo"></div>
+    <h3>陣容</h3>
+    <table id="teamRoster">
+      <thead>
+        <tr><th>姓名</th><th>位置</th><th>能力值</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- 選秀系統 -->
+  <section id="draftSection">
+    <h2>選秀</h2>
+    <table id="draftTable">
+      <thead>
+        <tr><th>姓名</th><th>位置</th><th>能力值</th><th>動作</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- 比賽系統 -->
+  <section id="matchSection">
+    <h2>比賽模擬</h2>
+    <button onclick="simulateMatch()">模擬比賽</button>
+    <div id="matchResult"></div>
+  </section>
+
+  <!-- 交易系統 -->
+  <section id="tradeSection">
+    <h2>交易系統</h2>
+    <table id="tradeTable">
+      <thead>
+        <tr><th>姓名</th><th>位置</th><th>能力值</th><th>動作</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+/* ==== 球員資料（示範，真實版可換成完整現役 NBA 球員） ==== */
+const players = [
+  {id:1,name:"LeBron James",pos:"SF",ability:95,team:"LAL"},
+  {id:2,name:"Stephen Curry",pos:"PG",ability:94,team:"GSW"},
+  {id:3,name:"Giannis Antetokounmpo",pos:"PF",ability:93,team:"MIL"},
+  {id:4,name:"Kevin Durant",pos:"SF",ability:92,team:"PHX"},
+  {id:5,name:"Joel Embiid",pos:"C",ability:92,team:"PHI"},
+  {id:6,name:"Luka Doncic",pos:"PG",ability:91,team:"DAL"},
+  {id:7,name:"Jayson Tatum",pos:"SF",ability:90,team:"BOS"},
+  {id:8,name:"Ja Morant",pos:"PG",ability:89,team:"MEM"},
+  {id:9,name:"Jimmy Butler",pos:"SF",ability:88,team:"MIA"},
+  {id:10,name:"Anthony Davis",pos:"PF",ability:87,team:"LAL"}
+];
+
+/* ==== 我的球隊 ==== */
+let myTeam = {
+  name:"Felis隊",
+  roster:[players[0],players[1],players[2],players[3],players[4]],
+  cash: 100000000
+};
+
+/* ==== 更新我的球隊顯示 ==== */
+function updateTeam() {
+  document.getElementById("teamInfo").innerHTML = `球隊名稱: ${myTeam.name} | 現金: $${myTeam.cash.toLocaleString()}`;
+  const tbody = document.querySelector("#teamRoster tbody");
+  tbody.innerHTML = "";
+  myTeam.roster.forEach(p=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${p.name}</td><td>${p.pos}</td><td>${p.ability}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ==== 選秀系統 ==== */
+function populateDraft() {
+  const draftPlayers = players.filter(p => !myTeam.roster.includes(p));
+  const tbody = document.querySelector("#draftTable tbody");
+  tbody.innerHTML = "";
+  draftPlayers.forEach(p=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${p.name}</td><td>${p.pos}</td><td>${p.ability}</td>
+    <td><button onclick="draftPlayer(${p.id})">選秀</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function draftPlayer(id){
+  const p = players.find(pl=>pl.id===id);
+  myTeam.roster.push(p);
+  updateTeam();
+  populateDraft();
+  populateTrade();
+}
+
+/* ==== 交易系統 ==== */
+function populateTrade() {
+  const tradePlayers = players.filter(p => !myTeam.roster.includes(p));
+  const tbody = document.querySelector("#tradeTable tbody");
+  tbody.innerHTML = "";
+  tradePlayers.forEach(p=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${p.name}</td><td>${p.pos}</td><td>${p.ability}</td>
+    <td><button onclick="tradePlayer(${p.id})">交易</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function tradePlayer(id){
+  const p = players.find(pl=>pl.id===id);
+  // 簡化交易: 用能力值換掉能力最低的球員
+  myTeam.roster.sort((a,b)=>a.ability-b.ability);
+  const removed = myTeam.roster.shift();
+  myTeam.roster.push(p);
+  alert(`交易成功! 移除 ${removed.name}，加入 ${p.name}`);
+  updateTeam();
+  populateDraft();
+  populateTrade();
+}
+
+/* ==== 比賽模擬 ==== */
+function simulateMatch() {
+  // 隨機選一支對手球隊
+  const opponent = [];
+  while(opponent.length<5){
+    const p = players[Math.floor(Math.random()*players.length)];
+    if(!myTeam.roster.includes(p) && !opponent.includes(p)){
+      opponent.push(p);
+    }
+  }
+  const myScore = myTeam.roster.reduce((sum,p)=>sum+p.ability*Math.random(),0)|0;
+  const oppScore = opponent.reduce((sum,p)=>sum+p.ability*Math.random(),0)|0;
+  let result = `比賽結果: 我隊 ${myScore} - 對手 ${oppScore} `;
+  result += myScore>oppScore ? "勝利! 🏆" : "失敗 😢";
+  document.getElementById("matchResult").innerHTML = result;
+}
+
+/* ==== 初始化 ==== */
+updateTeam();
+populateDraft();
+populateTrade();
+</script>
+
+</body>
+</html>
